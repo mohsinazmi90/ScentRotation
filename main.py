@@ -507,6 +507,14 @@ class ScentRotation(App):
         statisticsLayout.add_widget(statisticsScroll)
         statisticsTab.add_widget(statisticsLayout)
         wishlistTab.add_widget(wishlistLayout)
+        self.wishlistSearchInput = TextInput(
+            hint_text="Search wishlist...",
+            multiline=False,
+            size_hint=(1, 0.08),
+            write_tab=False
+        )
+        self.wishlistSearchInput.bind(text=self.searchWishlist)
+        wishlistLayout.add_widget(self.wishlistSearchInput)
         wishlistLayout.add_widget(wishlistScroll)
         wishlistLayout.add_widget(addWishlistButton)
 
@@ -1248,14 +1256,15 @@ class ScentRotation(App):
         connection.close()
         return fragrances
 
-    def getWishlist(self):
+    def getWishlist(self, search=""):
         connection = sqlite3.connect("fragrances.db")
         cursor = connection.cursor()
 
         cursor.execute("""
             SELECT * FROM wishlist
+            WHERE brand LIKE ? OR name LIKE ?
             ORDER BY brand ASC, name ASC
-        """)
+        """, (f"%{search}%", f"%{search}%"))
 
         fragrances = cursor.fetchall()
         connection.close()
@@ -1566,9 +1575,12 @@ class ScentRotation(App):
             row.add_widget(removeButton)
             self.historyList.add_widget(row)
 
-    def refreshWishlist(self):
+    def refreshWishlist(self, search=None):
+        if search is None:
+            search = self.wishlistSearchInput.text
+
         self.wishlistList.clear_widgets()
-        fragrances = self.getWishlist()
+        fragrances = self.getWishlist(search)
 
         for fragrance in fragrances:
             row = BoxLayout(
@@ -2091,6 +2103,9 @@ class ScentRotation(App):
 
     def searchFragrance(self, instance, value):
         self.refreshCollection(self.searchInput.text)
+
+    def searchWishlist(self, instance, value):
+        self.refreshWishlist(value)
 
     def fragranceExists(self, brand, name, fragranceID=0):
         connection = sqlite3.connect("fragrances.db")
